@@ -88,6 +88,9 @@ actor ClaudeUsageProvider: UsageProvider {
 
     func fetchUsage() async throws -> UsageSnapshot {
         await refreshQueryIfDue()
+        // Signed out after an earlier reading: say so. The store keeps that
+        // reading, marked stale, and shows the sign-in hint under it.
+        if lastQueryError == .signedOut { throw ClaudeUsageError.signedOut }
         guard let queried else { throw lastQueryError ?? ClaudeUsageError.notConnected }
         var snapshot = try Self.snapshot(
             windows: queried.limits.windows,
@@ -136,10 +139,10 @@ actor ClaudeUsageProvider: UsageProvider {
                 switch failure {
                 case .limitsUnavailable: self.noteQueryFailure(.noPlanLimits)
                 case .temporarilyUnavailable: self.noteQueryFailure(.temporarilyUnavailable)
-                case .noResponse, .requestFailed: self.noteQueryFailure(.queryFailed)
+                case .noResponse, .requestFailed: await self.noteFailedQuery(query)
                 }
             } catch {
-                self.noteQueryFailure(.queryFailed)
+                await self.noteFailedQuery(query)
             }
         }
         inFlightQuery = task
@@ -184,6 +187,16 @@ actor ClaudeUsageProvider: UsageProvider {
     private func noteQueryFailure(_ error: ClaudeUsageError) {
         lastQueryError = error
         consecutiveFailures += 1
+    }
+
+    /// A signed-out Claude Code may also give no usable answer at all. Told
+    /// apart so that it is checked again without backoff.
+    private func noteFailedQuery(_ query: any ClaudeUsageQuerying) async {
+        if let status = try? await query.authStatus(), ClaudeAuthStatusParser.isSignedOut(status) {
+            noteSignedOut()
+        } else {
+            noteQueryFailure(.queryFailed)
+        }
     }
 
     /// No backoff: checking every interval shows the limits within minutes

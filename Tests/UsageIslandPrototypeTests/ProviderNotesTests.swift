@@ -120,12 +120,20 @@ final class ProviderNotesTests: XCTestCase {
         XCTAssertEqual(checks, 2)
     }
 
-    func testSignInEndIsNeverReadWhenTheReadingFails() async throws {
+    func testAFailedReadingOnlyAsksWhetherClaudeIsSignedOut() async throws {
         let query = NotesQuery(status: #"{"loggedIn":true,"loginExpiresAt":"2023-11-16T22:13:20Z"}"#, usage: Data("garbage".utf8))
         let provider = ClaudeUsageProvider(clock: NotesClock(now), makeQuery: { query })
-        _ = try? await provider.fetchUsage()
+        do {
+            _ = try await provider.fetchUsage()
+            XCTFail("expected a failed reading")
+        } catch {
+            // Signed in, so it is an ordinary failure, with backoff.
+            XCTAssertEqual(error as? ClaudeUsageError, .queryFailed)
+        }
         let checks = await query.statusCalls
-        XCTAssertEqual(checks, 0)
+        XCTAssertEqual(checks, 1)
+        let wait = await provider.currentWait
+        XCTAssertEqual(wait, 600)
     }
 
     // MARK: Domain and card

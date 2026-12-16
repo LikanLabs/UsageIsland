@@ -125,6 +125,47 @@ final class ClaudeSignedOutTests: XCTestCase {
         XCTAssertEqual(snapshot.preferredWindow.usedPercent, 26)
     }
 
+    func testSigningOutAfterAReadingAsksToSignInInsteadOfLookingStale() async throws {
+        let clock = MovableClock(base)
+        let query = SignInQuery(usage: [withLimits, noPlanLimits, withLimits], status: signedOut)
+        let provider = ClaudeUsageProvider(clock: clock, queryInterval: 300, maximumBackoff: 3_600, makeQuery: { query })
+        let first = try await provider.fetchUsage()
+        XCTAssertEqual(first.preferredWindow.usedPercent, 26)
+
+        clock.advance(300)
+        do {
+            _ = try await provider.fetchUsage()
+            XCTFail("expected a sign-in error, not the old reading")
+        } catch {
+            XCTAssertEqual(error as? ClaudeUsageError, .signedOut)
+        }
+
+        await query.signIn()
+        clock.advance(300)
+        let again = try await provider.fetchUsage()
+        XCTAssertEqual(again.preferredWindow.usedPercent, 26)
+    }
+
+    func testSignedOutWithNoUsableAnswerIsCheckedAgainWithoutBackoff() async throws {
+        let clock = MovableClock(base)
+        let query = SignInQuery(usage: [Data(), Data(), withLimits], status: signedOut)
+        let provider = ClaudeUsageProvider(clock: clock, queryInterval: 300, maximumBackoff: 3_600, makeQuery: { query })
+        for _ in 0..<2 {
+            do {
+                _ = try await provider.fetchUsage()
+                XCTFail("expected a sign-in error")
+            } catch {
+                XCTAssertEqual(error as? ClaudeUsageError, .signedOut)
+            }
+            let wait = await provider.currentWait
+            XCTAssertEqual(wait, 300, "no backoff while signed out")
+            clock.advance(300)
+        }
+        await query.signIn()
+        let snapshot = try await provider.fetchUsage()
+        XCTAssertEqual(snapshot.preferredWindow.usedPercent, 26)
+    }
+
     func testAnAPIKeyAccountStillHasNoPlanLimits() async throws {
         let clock = MovableClock(base)
         let query = SignInQuery(usage: [noPlanLimits], status: #"{"loggedIn":true,"authMethod":"apiKey"}"#)

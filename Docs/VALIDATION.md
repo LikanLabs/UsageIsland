@@ -1,3 +1,27 @@
+# Validation — 2026-11-27 (signed out after a reading, cut-off stale line)
+
+- The user reported a line on the Claude card that could not be read whole:
+  "Último consumo conocido · pendiente de ac…". Claude Code's sign-in had
+  ended (`claude auth status --json`: `loggedIn` false; `get_usage` answered
+  `rate_limits_available` false), but the provider kept returning its earlier
+  reading, so the card looked stale instead of asking to sign in.
+- The provider now reports "signed out" even when it holds an earlier
+  reading; the store keeps that reading, stale, with the sign-in hint. The
+  Spanish stale line is shorter ("… · sin actualizar") and shrinks to fit.
+- Real data: a temporary build, started while signed out, showed "Inicia
+  sesión en Claude Code: ejecuta claude auth login". Signing out after a
+  reading is covered by a synthetic test only.
+- After the user signed in again (`loggedIn` true, `get_usage` with three
+  limit rows, also from a clean environment), the running 0.1.20 kept asking
+  to sign in for over five minutes; restarting it showed the limits at once.
+  The cause was not reproduced (that would need signing the user out). The
+  likely one: a signed-out Claude Code gave the app no usable answer, which
+  counted as an ordinary failure and backed off up to an hour. A failed
+  answer now also asks `claude auth status --json`; when it says signed out,
+  the app checks again every five minutes, as it already did for "no plan
+  limits".
+- `swift test`: 317 tests pass; `./Scripts/verify-resilience.sh` passes.
+
 # Validation — 2026-11-15 (release 0.1.20)
 
 - The first two release runs stopped at notarization: Apple answered 403, "A

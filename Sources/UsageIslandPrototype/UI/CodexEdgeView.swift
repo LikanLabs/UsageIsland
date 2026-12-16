@@ -497,9 +497,10 @@ struct CodexUsageDetailView: View {
                         .lineLimit(1).minimumScaleFactor(0.75)
                         .frame(height: CodexEdgeLayout.staleNoteHeight - 10)
                 } else if snapshot.freshness == .stale {
-                    Label(preferences.text("Last known usage · update pending", "Último consumo conocido · pendiente de actualizar"),
+                    Label(preferences.text("Last known usage · update pending", "Último consumo conocido · sin actualizar"),
                           systemImage: "clock.arrow.circlepath")
                         .font(.system(size: 11)).foregroundStyle(.orange)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                         .frame(height: CodexEdgeLayout.staleNoteHeight - 10)
                 }
             } else {
