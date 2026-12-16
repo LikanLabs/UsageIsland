@@ -1,3 +1,15 @@
+# Validation — 2026-12-16 (release 0.1.21)
+
+- The first release run waited about 10 minutes for a `macos-26` runner for
+  `verify`; the `release` job then got none and was cancelled after 15
+  minutes, before any step ran. `gh run rerun --failed` passed every step.
+- The tap's cask matches the ZIP, `spctl` reports "source=Notarized Developer
+  ID", and `brew upgrade` installed 0.1.21. The app was not relaunched into
+  it: a temporary diagnostic build (pill taps over a full-screen app) was
+  running in its place.
+- The daily "CLI watch" passed on all of its last 30 runs; the newest checked
+  Codex 0.178.0 and Claude Code 2.1.348.
+
 # Validation — 2026-11-27 (signed out after a reading, cut-off stale line)
 
 - The user reported a line on the Claude card that could not be read whole:
