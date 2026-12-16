@@ -143,8 +143,9 @@ synthetic demo providers are outside the product scope.
   means no plan limits (or a failed reading), unless
   `claude auth status --json` (sign-in state only, no credentials) reports
   `loggedIn: false`: then Claude Code is signed out, which the app
-  shows with the sign-in hint and checks again every five minutes without
-  backoff. `rate_limits: null` with plan limits available is a temporary
+  shows with the sign-in hint, without backoff: it asks
+  `claude auth status --json` again every minute and reads the limits as
+  soon as that reports someone signed in. `rate_limits: null` with plan limits available is a temporary
   failure.
 - `get_usage` only reports the limits Claude Code already holds, which
   expire after a while without use. On an empty answer, run the local

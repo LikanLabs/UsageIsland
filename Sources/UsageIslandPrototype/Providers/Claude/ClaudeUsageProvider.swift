@@ -54,6 +54,11 @@ actor ClaudeUsageProvider: UsageProvider {
     private let signInRecheckInterval: TimeInterval
     private var lastSignInCheck: Date?
     private var signInExpiresAt: Date?
+    /// While signed out, how often Claude Code is asked whether someone
+    /// signed in again (a local check), so the limits come back within a
+    /// minute instead of at the next five-minute reading.
+    private let signedOutCheckInterval: TimeInterval
+    private var lastSignedOutCheck: Date?
     private let makeQuery: @Sendable () -> (any ClaudeUsageQuerying)?
     private var lastQueryAttempt: Date?
     private var queried: (limits: ClaudeUsageResponseParser.Limits, capturedAt: Date)?
@@ -69,6 +74,7 @@ actor ClaudeUsageProvider: UsageProvider {
         limitsRefreshInterval: TimeInterval = 20 * 60,
         signInCheckInterval: TimeInterval = 3_600,
         signInRecheckInterval: TimeInterval = 86_400,
+        signedOutCheckInterval: TimeInterval = 60,
         makeQuery: @escaping @Sendable () -> (any ClaudeUsageQuerying)? = { nil }
     ) {
         self.clock = clock
@@ -78,6 +84,7 @@ actor ClaudeUsageProvider: UsageProvider {
         self.limitsRefreshInterval = limitsRefreshInterval
         self.signInCheckInterval = signInCheckInterval
         self.signInRecheckInterval = signInRecheckInterval
+        self.signedOutCheckInterval = signedOutCheckInterval
         self.makeQuery = makeQuery
     }
 
@@ -106,7 +113,11 @@ actor ClaudeUsageProvider: UsageProvider {
     private func refreshQueryIfDue() async {
         if let inFlightQuery { return await inFlightQuery.value }
         let now = clock.now()
-        if let lastQueryAttempt, now.timeIntervalSince(lastQueryAttempt) < currentWait { return }
+        if let lastQueryAttempt, now.timeIntervalSince(lastQueryAttempt) < currentWait {
+            guard await signedInAgain(now: now) else { return }
+            // Another caller may have started a reading meanwhile.
+            if let inFlightQuery { return await inFlightQuery.value }
+        }
         lastQueryAttempt = now
         guard let query = makeQuery() else {
             lastQueryError = .cliNotFound
@@ -187,6 +198,16 @@ actor ClaudeUsageProvider: UsageProvider {
     private func noteQueryFailure(_ error: ClaudeUsageError) {
         lastQueryError = error
         consecutiveFailures += 1
+    }
+
+    /// While signed out, at most every `signedOutCheckInterval`: whether
+    /// Claude Code now says someone is signed in.
+    private func signedInAgain(now: Date) async -> Bool {
+        guard lastQueryError == .signedOut else { return false }
+        if let lastSignedOutCheck, now.timeIntervalSince(lastSignedOutCheck) < signedOutCheckInterval { return false }
+        lastSignedOutCheck = now
+        guard let status = try? await makeQuery()?.authStatus() else { return false }
+        return ClaudeAuthStatusParser.isSignedIn(status)
     }
 
     /// A signed-out Claude Code may also give no usable answer at all. Told

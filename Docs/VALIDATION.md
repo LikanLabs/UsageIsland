@@ -1,3 +1,14 @@
+# Validation — 2026-12-16 (limits back within a minute after signing in)
+
+- With 0.1.21 the user signed in again and the Claude card came back by
+  itself, without restarting the app (seen live), but only at the next
+  five-minute reading; the user found the wait confusing.
+- While signed out, the app now asks `claude auth status --json` (local,
+  sign-in state only) at most every minute and reads the limits as soon as
+  it reports someone signed in. `get_usage` is still not read more often.
+  Covered by a synthetic test; signing in again was not repeated live.
+- `swift test`: 318 tests pass; `./Scripts/verify-resilience.sh` passes.
+
 # Validation — 2026-12-16 (release 0.1.21)
 
 - The first release run waited about 10 minutes for a `macos-26` runner for

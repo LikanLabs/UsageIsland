@@ -170,6 +170,11 @@ enum ClaudeAuthStatusParser {
         (try? JSONDecoder().decode(Status.self, from: data))?.loggedIn == false
     }
 
+    /// True only when Claude Code says someone is signed in.
+    static func isSignedIn(_ data: Data) -> Bool {
+        (try? JSONDecoder().decode(Status.self, from: data))?.loggedIn == true
+    }
+
     /// When the stored sign-in ends, on Claude Code versions that say so
     /// (`loginExpiresAt`) and while signed in.
     static func signInExpiry(_ data: Data) -> Date? {

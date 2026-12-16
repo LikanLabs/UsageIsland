@@ -166,6 +166,43 @@ final class ClaudeSignedOutTests: XCTestCase {
         XCTAssertEqual(snapshot.preferredWindow.usedPercent, 26)
     }
 
+    func testSigningInAgainShowsTheLimitsWithinAMinute() async throws {
+        let clock = MovableClock(base)
+        let query = SignInQuery(usage: [noPlanLimits, withLimits], status: signedOut)
+        let provider = ClaudeUsageProvider(clock: clock, queryInterval: 300, maximumBackoff: 3_600,
+                                           signedOutCheckInterval: 60, makeQuery: { query })
+        do {
+            _ = try await provider.fetchUsage()
+            XCTFail("expected a sign-in error")
+        } catch {
+            XCTAssertEqual(error as? ClaudeUsageError, .signedOut)
+        }
+        var checks = await query.statusCalls
+        XCTAssertEqual(checks, 1)
+
+        // Still signed out a minute later: one local check, no reading.
+        clock.advance(60)
+        _ = try? await provider.fetchUsage()
+        checks = await query.statusCalls
+        XCTAssertEqual(checks, 2)
+        var readings = await query.usageCalls
+        XCTAssertEqual(readings, 1)
+
+        // Within the minute: not even the local check.
+        clock.advance(30)
+        _ = try? await provider.fetchUsage()
+        checks = await query.statusCalls
+        XCTAssertEqual(checks, 2)
+
+        // Signed in: the next check, well before five minutes, reads the limits.
+        await query.signIn()
+        clock.advance(30)
+        let snapshot = try await provider.fetchUsage()
+        XCTAssertEqual(snapshot.preferredWindow.usedPercent, 26)
+        readings = await query.usageCalls
+        XCTAssertEqual(readings, 2)
+    }
+
     func testAnAPIKeyAccountStillHasNoPlanLimits() async throws {
         let clock = MovableClock(base)
         let query = SignInQuery(usage: [noPlanLimits], status: #"{"loggedIn":true,"authMethod":"apiKey"}"#)
@@ -281,9 +318,17 @@ private actor SignInQuery: ClaudeUsageQuerying {
         self.usage = usage
         self.status = Data(status.utf8)
     }
+    private(set) var statusCalls = 0
+    private(set) var usageCalls = 0
     func signIn() { status = Data(#"{"loggedIn":true,"authMethod":"claude.ai"}"#.utf8) }
-    func queryUsage() async throws -> Data { usage.isEmpty ? withLimits : usage.removeFirst() }
-    func authStatus() async throws -> Data { status }
+    func queryUsage() async throws -> Data {
+        usageCalls += 1
+        return usage.isEmpty ? withLimits : usage.removeFirst()
+    }
+    func authStatus() async throws -> Data {
+        statusCalls += 1
+        return status
+    }
 }
 
 private actor RejectingCodexClient: CodexUsageClient {
