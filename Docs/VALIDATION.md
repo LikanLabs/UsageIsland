@@ -1,3 +1,17 @@
+# Validation — 2026-12-16 (release 0.1.24)
+
+- v0.1.23 (hiding a provider) was cancelled after 15 minutes queued with no
+  macos-26 runner and was not retried: 0.1.24 carries it plus the short side
+  panel fix, so v0.1.23 stays an unpublished tag.
+- v0.1.24: the first run was cancelled the same way; the rerun got a runner
+  but `ManagedProcessTests.testDirectExitAbortsWriteWhenDescendantRetainsStdin`
+  hit its outer timeout on the slow runner (unchanged test; locally 0.15 s,
+  three of three); the next rerun passed verify, then release was cancelled
+  waiting for a runner; the third rerun published it.
+- Release and tap checksums match (3b99cb3c…); the log shows "The staple and
+  validate action worked!"; `brew upgrade --cask usage-island` installed
+  0.1.24, `spctl` reports `source=Notarized Developer ID`, and it runs.
+
 # Validation — 2026-12-16 (short side panel beside the pill)
 
 - With one provider shown the panel is much shorter than its window, which
