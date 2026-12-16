@@ -22,6 +22,8 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var displayedProviderID: ProviderID?
     /// Why a provider without a reading has none; cleared on success.
     @Published public private(set) var issues: [ProviderID: ProviderIssue] = [:]
+    /// Providers the user hid: never read, never shown.
+    @Published public private(set) var hiddenProviderIDs: Set<ProviderID> = []
 
     private let clock: any UsageClock
     /// Activity before launch is ignored so an old reading cannot outrank a
@@ -115,8 +117,27 @@ public final class AppModel: ObservableObject {
     /// is not installed, so someone who only uses Codex (or only Claude) sees
     /// just that. Empty when none is installed.
     public var visibleProviderIDs: [ProviderID] {
+        installedProviderIDs.filter { !hiddenProviderIDs.contains($0) }
+    }
+
+    /// Configured providers whose CLI is not known to be missing, hidden or
+    /// not: the ones the settings page offers to show or hide.
+    public var installedProviderIDs: [ProviderID] {
         configuredProviderIDs.filter { id in
             snapshot(for: id) != nil || issues[id] != .notInstalled
+        }
+    }
+
+    /// Hides or shows providers. A hidden provider's reading is dropped (so
+    /// the pill and alerts ignore it) and its CLI is no longer asked; one
+    /// shown again is read right away.
+    public func setHiddenProviders(_ hidden: Set<ProviderID>) {
+        guard hidden != hiddenProviderIDs else { return }
+        let newlyShown = hiddenProviderIDs.subtracting(hidden)
+        hiddenProviderIDs = hidden
+        for provider in hidden { clearUsage(for: provider) }
+        for provider in newlyShown {
+            Task { [weak self] in await self?.refreshUsage(for: provider) }
         }
     }
 
@@ -156,7 +177,7 @@ public final class AppModel: ObservableObject {
     public func refreshUsage() async {
         invalidateRefresh()
         let generation = refreshGeneration
-        let adaptersToRefresh = providerAdapters
+        let adaptersToRefresh = providerAdapters.filter { !hiddenProviderIDs.contains($0.id) }
 
         var connectingStates = connectionStates
         for adapter in adaptersToRefresh {
@@ -184,7 +205,8 @@ public final class AppModel: ObservableObject {
     /// Refreshes one provider without cancelling a refresh in progress, for
     /// cheap sources that change often (Claude's status line record).
     public func refreshUsage(for provider: ProviderID) async {
-        guard let adapter = providerAdapters.first(where: { $0.id == provider }) else { return }
+        guard !hiddenProviderIDs.contains(provider),
+              let adapter = providerAdapters.first(where: { $0.id == provider }) else { return }
         let results = await Self.fetchAll([adapter])
         guard !Task.isCancelled else { return }
         merge(results)
@@ -248,6 +270,8 @@ public final class AppModel: ObservableObject {
         var successfulCapturedDates: [Date] = []
 
         let now = clock.now()
+        // A reading that was in flight when its provider was hidden.
+        let results = results.filter { !hiddenProviderIDs.contains($0.id) }
         for result in results {
             if let snapshot = result.snapshot {
                 let previous = snapshotsByID[result.id]

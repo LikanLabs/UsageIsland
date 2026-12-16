@@ -49,6 +49,13 @@ final class AppPreferences: ObservableObject {
     @Published var usageAlerts: Bool {
         didSet { defaults.set(usageAlerts, forKey: "alerts.usage") }
     }
+    /// Providers the user chose not to show: no card, no pill, no alerts,
+    /// and their CLI is not asked.
+    @Published var hiddenProviders: Set<ProviderID> {
+        didSet {
+            defaults.set(hiddenProviders.map(\.rawValue).sorted(), forKey: "providers.hidden")
+        }
+    }
     /// The welcome page runs once. People upgrading from a version without
     /// it already set the app up, so they never see it.
     @Published var hasCompletedOnboarding: Bool {
@@ -65,6 +72,7 @@ final class AppPreferences: ObservableObject {
         // New installs show what is left, matching the ring and the alerts.
         showsConsumedPercent = defaults.object(forKey: "appearance.showsConsumedPercent") as? Bool ?? false
         usageAlerts = defaults.object(forKey: "alerts.usage") as? Bool ?? true
+        hiddenProviders = Set((defaults.stringArray(forKey: "providers.hidden") ?? []).compactMap(ProviderID.init(rawValue:)))
         let existingInstall = ["appearance.scale", "appearance.language", "appearance.position",
                                "appearance.autoHide", "appearance.showsConsumedPercent", "alerts.usage"]
             .contains { defaults.object(forKey: $0) != nil }

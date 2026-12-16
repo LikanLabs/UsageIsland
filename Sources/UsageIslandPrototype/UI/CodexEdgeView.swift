@@ -327,7 +327,7 @@ struct CodexPanelContent: View {
                     }
                     .transition(pageTransition(forward: false))
                 } else if navigation.showsSettings {
-                    AppearanceSettingsView(preferences: preferences, system: system)
+                    AppearanceSettingsView(preferences: preferences, system: system, model: model)
                         .transition(pageTransition(forward: true))
                 } else {
                     CodexUsageDetailView(model: model, preferences: preferences)

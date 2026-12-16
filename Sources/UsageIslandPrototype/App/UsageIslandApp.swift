@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Versions 0.1.3–0.1.7 could register this executable as Claude Code's
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var islandController: CodexEdgeWindowController?
     private var alertMonitor: UsageAlertMonitor?
     private var updateCheck: Timer?
+    private var hiddenProvidersSubscription: AnyCancellable?
     private var relaunchPending = false
     private let runningVersion = BundleVersion.onDisk(at: Bundle.main.bundleURL)
     private var initialRefreshTask: Task<Void, Never>?
@@ -128,6 +130,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alerts = UsageAlertMonitor(model: model, preferences: .shared, notifier: notifier, clock: SystemUsageClock())
         alertMonitor = alerts
         alerts.start()
+        // Hidden providers are applied before the first reading, so their
+        // CLI is never asked.
+        hiddenProvidersSubscription = AppPreferences.shared.$hiddenProviders
+            .sink { [weak self] hidden in self?.model.setHiddenProviders(hidden) }
         let island = CodexEdgeWindowController(model: model, system: system)
         islandController = island
         island.show()

@@ -1,3 +1,19 @@
+# Validation — 2026-12-16 (hide a provider)
+
+- At the user's request ("Agrega ocultar proveedor"), the settings page has
+  one "Show Codex" / "Show Claude" switch per installed provider (and any
+  hidden one), in the first group. A hidden provider's reading is dropped, so its card, the
+  pill and its alerts ignore it, and its CLI is no longer asked; showing it
+  again reads it right away and its alerts start over, like a first reading.
+  The last shown provider cannot be hidden. Saved as `providers.hidden`.
+- The settings page keeps its height. A first version with one row of toggle
+  buttons (391 points of content for 418 available) was hard to read, said
+  the user; they chose two switches like the other settings. With dividers
+  around each they measured 426 points, so the two sit together without one
+  between them: 417 points, rendered offscreen with Codex hidden.
+- Not tried by clicking in the running app (this session cannot click it).
+- `swift test`: 322 tests pass; `./Scripts/verify-resilience.sh` passes.
+
 # Validation — 2026-12-16 (release 0.1.22)
 
 - Every release step passed on the first run. The tap's cask matches the

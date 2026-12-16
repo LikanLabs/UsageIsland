@@ -5,6 +5,7 @@ import SwiftUI
 struct AppearanceSettingsView: View {
     @ObservedObject var preferences: AppPreferences = .shared
     @ObservedObject var system: SystemIntegration
+    @ObservedObject var model: AppModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -25,6 +26,18 @@ struct AppearanceSettingsView: View {
                     set: { preferences.showsConsumedPercent = !$0 }
                 ))
                 divider
+                // Offered only when there is a choice; one always stays shown.
+                // No divider between the two, so the page keeps its height.
+                if providerRows.count > 1 {
+                    ForEach(providerRows, id: \.self) { provider in
+                        toggleRow(preferences.text("Show \(provider.displayName)", "Mostrar \(provider.displayName)"),
+                                  isOn: providerShown(provider))
+                            .disabled(isOnlyShownProvider(provider))
+                            .help(preferences.text("Hidden: no card, no pill and no alerts, and it is not checked.",
+                                                   "Oculto: sin tarjeta, píldora ni avisos, y no se consulta."))
+                    }
+                    divider
+                }
                 HStack {
                     label(preferences.text("Language", "Idioma"))
                     Spacer()
@@ -76,6 +89,26 @@ struct AppearanceSettingsView: View {
             }
         }
         .onAppear { system.refresh() }
+    }
+
+    /// Installed providers, plus any hidden one, so it can always be shown again.
+    private var providerRows: [ProviderID] {
+        ProviderID.allCases.filter { model.installedProviderIDs.contains($0) || preferences.hiddenProviders.contains($0) }
+    }
+
+    private func providerShown(_ provider: ProviderID) -> Binding<Bool> {
+        Binding(
+            get: { !preferences.hiddenProviders.contains(provider) },
+            set: { shown in
+                if shown { preferences.hiddenProviders.remove(provider) } else { preferences.hiddenProviders.insert(provider) }
+            }
+        )
+    }
+
+    /// At least one provider stays on screen.
+    private func isOnlyShownProvider(_ provider: ProviderID) -> Bool {
+        !preferences.hiddenProviders.contains(provider)
+            && providerRows.filter { !preferences.hiddenProviders.contains($0) } == [provider]
     }
 
     private func noteButton(_ title: String, action: @escaping () -> Void) -> some View {

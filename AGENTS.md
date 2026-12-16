@@ -15,7 +15,9 @@ to a system material. On 2026-10-27 the user replaced the limit's name under
 the pill's percentage with the time until that limit is full again, and let
 side pills be dragged up or down along their edge.
 
-The product supports Codex and Claude Code. The pill shows one limit of the
+The product supports Codex and Claude Code. Either can be hidden in the
+settings: a hidden provider is never read and has no card, pill or alerts,
+and one always stays shown. The pill shows one limit of the
 provider in use most recently (its 5-hour window when the plan has one,
 otherwise the weekly limit, and the weekly limit instead once it has 10 % or
 less left and less than the session) and, under its percentage, the time
@@ -39,7 +41,9 @@ Preserve:
 - the usage rings, their remaining-quota colors, the dashed stale state and
   the reset countdown when a limit is used up;
 - the glass panel's dimensions, corner radii, spacing and typography;
-- provider cards, gauge rows, header controls and the in-panel settings page;
+- provider cards, gauge rows, header controls and the in-panel settings page,
+  including its "Show Codex" and "Show Claude" switches (added on
+  2026-12-16) for hiding a provider;
 - the one-line notes under a card's gauges (forecast, saved Codex resets,
   workspace stop, Claude sign-in about to end), added on 2026-11-15;
 - opening, closing and page-transition animations, including Reduce Motion;

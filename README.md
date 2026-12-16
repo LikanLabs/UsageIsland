@@ -97,7 +97,7 @@ itself (it waits if the panel is open).
 | Click the pill | Opens the panel with every tool's usage and refreshes it |
 | Drag the pill up or down | On the left or right edge, moves it; it stays where you leave it, and the panel opens beside it |
 | Refresh button | Updates now |
-| Gear | Settings: position, auto-hide, available or used %, language, size, open at login, alerts |
+| Gear | Settings: position, auto-hide, available or used %, which tools to show, language, size, open at login, alerts |
 | Right-click the pill | Refresh or quit |
 | Escape or click outside | Closes the panel |
 
@@ -129,6 +129,10 @@ how many saved Codex resets you have and when the next one expires ("3 saved
 resets · next one expires Nov 30"), a Codex workspace that is out of credits
 or at its own limit, and, during its last three days, when your Claude Code
 sign-in ends, so you can run `claude auth login` before readings stop.
+
+**Show.** When both tools are installed, **Show Codex** and **Show Claude**
+in settings hide either one: it loses its card, the pill and its alerts, and Usage
+Island stops asking its CLI. One always stays shown.
 
 **Alerts.** With **Alert when running low** on (the default), you get a macOS
 notification when a limit drops to 20 %, 10 % and 0 % left, when a limit that

@@ -55,6 +55,10 @@ struct UsageAlertPolicy {
 
     mutating func alerts(for snapshots: [UsageSnapshot]) -> [UsageAlert] {
         var alerts: [UsageAlert] = []
+        // A provider that is gone (hidden) starts over when it comes back,
+        // so nothing that changed meanwhile counts as observed.
+        let present = Set(snapshots.map { $0.id.rawValue + "|" })
+        seen = seen.filter { key, _ in present.contains { key.hasPrefix($0) } }
         for snapshot in snapshots where snapshot.freshness == .fresh {
             for window in snapshot.windows {
                 let key = "\(snapshot.id.rawValue)|\(window.id)"
