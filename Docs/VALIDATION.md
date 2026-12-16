@@ -1,3 +1,10 @@
+# Validation — 2026-12-16 (release 0.1.22)
+
+- Every release step passed on the first run. The tap's cask matches the
+  ZIP, `spctl` reports "source=Notarized Developer ID", and `brew upgrade`
+  installed 0.1.22. The diagnostic build for pill taps over full-screen
+  apps (which includes this change) kept running in its place.
+
 # Validation — 2026-12-16 (limits back within a minute after signing in)
 
 - With 0.1.21 the user signed in again and the Claude card came back by
