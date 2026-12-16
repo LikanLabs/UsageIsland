@@ -1,3 +1,17 @@
+# Validation — 2026-12-16 (short side panel beside the pill)
+
+- With one provider shown the panel is much shorter than its window, which
+  is as tall as the settings page. Near the top or bottom of an edge the
+  window is pushed back on screen, and the short panel moved with it, away
+  from the pill ("hay que centrar nuevamente"). A side panel now centers on
+  the pill and only moves as far as it must to stay on screen and inside its
+  window, for whatever page it shows; the hover area follows it. The notch
+  is unchanged.
+- Live check on the user's Mac with Claude only and the pill moved near the
+  bottom for a moment: the panel sat level with the pill and stopped at the
+  Dock; the pill's saved spot was then restored. Not tried by dragging.
+- `swift test`: 326 tests pass; `./Scripts/verify-resilience.sh` passes.
+
 # Validation — 2026-12-16 (hide a provider)
 
 - At the user's request ("Agrega ocultar proveedor"), the settings page has

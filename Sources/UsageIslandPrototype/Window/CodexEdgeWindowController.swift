@@ -162,6 +162,7 @@ final class CodexEdgeWindowController {
         displayScale.value = geometry.scale
         displayScale.topWidth = geometry.tab.width / geometry.scale
         displayScale.topOverlap = geometry.topOverlap / geometry.scale
+        displayScale.geometry = geometry
         tab?.setFrame(geometry.tab, display: true)
         detail?.setFrame(geometry.detail, display: true)
         if model.isPulseOpen { detail?.orderFrontRegardless() }

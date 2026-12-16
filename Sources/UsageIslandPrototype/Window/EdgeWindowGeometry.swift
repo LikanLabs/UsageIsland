@@ -6,6 +6,9 @@ final class EdgeDisplayScale: ObservableObject {
     @Published var value: CGFloat = 1
     @Published var topWidth: CGFloat = CodexEdgeLayout.topWidth
     @Published var topOverlap: CGFloat = 0
+    /// Where the windows are, so a side panel shorter than its window can
+    /// sit beside the pill.
+    @Published var geometry: EdgeWindowGeometry?
 }
 
 struct EdgeWindowGeometry {
@@ -38,8 +41,32 @@ struct EdgeWindowGeometry {
     func visibleDetail(height: CGFloat, position: EdgePosition) -> CGRect {
         let height = min(detail.height, height * scale)
         return CGRect(x: detail.minX,
-                      y: position == .top ? detail.maxY - height : detail.midY - height / 2,
+                      y: position == .top ? detail.maxY - height : sidePanelCenterY(height: height) - height / 2,
                       width: detail.width, height: height)
+    }
+
+    /// The window is as tall as the tallest page, but a side panel of
+    /// `height` (screen points) stays centered beside the pill, moving only
+    /// as far as it must to stay on screen and inside its window. One
+    /// provider makes the panel short, so near the top or bottom it can stay
+    /// level with the pill where the tallest page could not.
+    func sidePanelCenterY(height: CGFloat) -> CGFloat {
+        let half = height / 2
+        let low = max(usable.minY, detail.minY) + half
+        let high = min(usable.maxY, detail.maxY) - half
+        guard low <= high else { return detail.midY }
+        // Both frames are rounded to pixels: a pill already level with the
+        // window keeps the panel exactly centered in it.
+        let target = abs(tab.midY - detail.midY) <= 1 ? detail.midY : tab.midY
+        return min(max(target, low), high)
+    }
+
+    /// The same, as a SwiftUI offset of the panel inside its window, in the
+    /// panel's own (unscaled) points.
+    func sidePanelOffset(height: CGFloat) -> CGFloat {
+        guard scale > 0 else { return 0 }
+        let screenHeight = min(detail.height, height * scale)
+        return (detail.midY - sidePanelCenterY(height: screenHeight)) / scale
     }
 
     static func resolve(screen: CGRect, visible: CGRect, requestedScale: CGFloat,

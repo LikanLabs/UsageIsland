@@ -342,6 +342,8 @@ struct CodexPanelContent: View {
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, preferences.locale)
+        // Beside the pill, also when one provider makes the panel short.
+        .offset(y: preferences.position == .top ? 0 : displayScale.geometry?.sidePanelOffset(height: height) ?? 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: navigation.showsSettings)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: navigation.showsWelcome)
         // A stable transparent host lets SwiftUI animate the actual surface
