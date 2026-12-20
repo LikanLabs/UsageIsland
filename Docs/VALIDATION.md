@@ -1,3 +1,10 @@
+# Validation — 2026-12-20 (release 0.1.25)
+
+- The release run passed on its first attempt. Release and tap checksums
+  match (52dfc7b8…); the log shows "The staple and validate action worked!";
+  `brew upgrade --cask usage-island` installed 0.1.25, `spctl` reports
+  `source=Notarized Developer ID`, and it runs.
+
 # Validation — 2026-12-20 (refresh with only Claude shown)
 
 - With Codex hidden, the refresh button seemed to do nothing: Claude is read
