@@ -138,7 +138,9 @@ synthetic demo providers are outside the product scope.
   request, run isolated with `--restricted`, `--strict-mcp-config`,
   `--tools ""` and `--no-session-persistence`, no prompt, at most every five
   minutes (doubling after each failed answer, up to an hour, because Claude's
-  usage service throttles frequent reads), with `DISABLE_AUTOUPDATER=1`,
+  usage service throttles frequent reads; the refresh button never bypasses
+  this: before then the panel says when the next reading comes and, while it
+  stays open, reads it then), with `DISABLE_AUTOUPDATER=1`,
   `DISABLE_TELEMETRY=1` and `DISABLE_ERROR_REPORTING=1`. Never set
   `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`: Claude Code then stops fetching
   plan limits once its saved copy expires.

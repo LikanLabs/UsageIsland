@@ -161,6 +161,14 @@ actor ClaudeUsageProvider: UsageProvider {
         inFlightQuery = nil
     }
 
+    /// Claude is asked at most once per wait, so a refresh before then keeps
+    /// the last reading. Signed out it is checked every minute instead.
+    func nextReadingDate() -> Date? {
+        guard inFlightQuery == nil, lastQueryError != .signedOut, let lastQueryAttempt else { return nil }
+        let next = lastQueryAttempt.addingTimeInterval(currentWait)
+        return next > clock.now() ? next : nil
+    }
+
     /// The wait before the next query: the normal interval, doubled for
     /// each failed answer in a row, capped at `maximumBackoff`.
     var currentWait: TimeInterval {

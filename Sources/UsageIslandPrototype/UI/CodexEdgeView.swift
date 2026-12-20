@@ -146,7 +146,7 @@ struct CodexEdgeView: View {
               : preferences.text("Click to open and refresh usage. Drag it to move it up or down.",
                                  "Haz clic para abrir y actualizar el consumo. Arrástrala para subirla o bajarla."))
         .contextMenu {
-            Button(preferences.text("Refresh usage", "Actualizar consumo")) { Task { await model.refreshUsage() } }
+            Button(preferences.text("Refresh usage", "Actualizar consumo")) { Task { await model.refreshUsageNow() } }
                 .disabled(model.connectionStates.values.contains(.connecting))
             Divider()
             Button(preferences.text("Quit", "Salir")) { NSApplication.shared.terminate(nil) }
@@ -373,7 +373,7 @@ struct CodexPanelContent: View {
                     Text(preferences.text("Usage", "Consumo")).font(.system(size: 17, weight: .semibold))
                     if !model.providers.isEmpty {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text(CodexEdgeText.updatedLabel(model.lastUpdatedAt, now: context.date, preferences: preferences))
+                            Text(CodexEdgeText.updatedLabel(model.lastUpdatedAt, nextReading: model.nextReadingAt, now: context.date, preferences: preferences))
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                     }
@@ -382,7 +382,7 @@ struct CodexPanelContent: View {
             Spacer(minLength: 0)
             if !navigation.showsSettings, !navigation.showsWelcome {
                 iconButton("arrow.clockwise", label: preferences.text("Refresh usage", "Actualizar consumo")) {
-                    Task { await model.refreshUsage() }
+                    Task { await model.refreshUsageNow() }
                 }
                 .disabled(model.connectionStates.values.contains(.connecting))
                 iconButton("gearshape", label: preferences.text("Settings", "Ajustes")) {
@@ -809,7 +809,12 @@ enum CodexEdgeText {
         return date.formatted(.dateTime.weekday(.abbreviated).day().hour().minute().locale(preferences.locale))
     }
 
-    static func updatedLabel(_ date: Date, now: Date, preferences: AppPreferences) -> String {
+    static func updatedLabel(_ date: Date, nextReading: Date? = nil, now: Date, preferences: AppPreferences) -> String {
+        // Refreshed before a newer reading could come: say when it will.
+        if let nextReading, nextReading > now {
+            let minutes = max(1, Int((nextReading.timeIntervalSince(now) / 60).rounded(.up)))
+            return preferences.text("Next reading in \(minutes) min", "Próxima lectura en \(minutes) min")
+        }
         if now.timeIntervalSince(date) < 60 { return preferences.text("Updated just now", "Actualizado recién") }
         let relative = date.formatted(.relative(presentation: .named).locale(preferences.locale))
         return preferences.text("Updated ", "Actualizado ") + relative

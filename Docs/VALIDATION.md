@@ -1,3 +1,18 @@
+# Validation — 2026-12-20 (refresh with only Claude shown)
+
+- With Codex hidden, the refresh button seemed to do nothing: Claude is read
+  at most every five minutes, so a refresh before then kept the same reading
+  and "Updated 2 minutes ago". A refresh the user asks for that brings
+  nothing newer now shows "Next reading in N min" (from the last query and
+  the current wait, rounded up), cleared by the next newer reading; when the
+  countdown ends, the app reads again at once while the panel is open
+  (closed, the automatic refresh and its pauses handle it). Claude is never
+  asked more often than before.
+- Not clicked in the running app (this session cannot click it); the
+  countdown, the read at zero with the panel open and none with it closed
+  are covered by tests.
+- `swift test`: 329 tests pass; `./Scripts/verify-resilience.sh` passes.
+
 # Validation — 2026-12-16 (release 0.1.24)
 
 - v0.1.23 (hiding a provider) was cancelled after 15 minutes queued with no

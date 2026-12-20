@@ -15,6 +15,12 @@ public final class AppModel: ObservableObject {
     @Published public var isPulsePresented = false
     @Published public var expandedProvider: ProviderID?
     @Published public private(set) var lastUpdatedAt: Date
+    /// After a refresh the user asked for that brought nothing newer: when
+    /// the next reading can come. Cleared by any newer reading.
+    @Published public private(set) var nextReadingAt: Date? {
+        didSet { if nextReadingAt != oldValue { scheduleNextReading() } }
+    }
+    private var nextReadingTask: Task<Void, Never>?
     @Published public var adaptiveSpacingIsTrusted = false
     @Published public var islandIsVisible = true
     /// The provider the pill shows: the one used most recently since launch,
@@ -202,6 +208,37 @@ public final class AppModel: ObservableObject {
         }
     }
 
+    /// A refresh the user asked for. Providers that are read less often
+    /// (Claude, every five minutes) may have nothing newer yet: then say
+    /// when they will, instead of leaving the label looking unchanged.
+    public func refreshUsageNow() async {
+        var captures: [ProviderID: Date] { Dictionary(uniqueKeysWithValues: providers.map { ($0.id, $0.capturedAt) }) }
+        let before = captures
+        nextReadingAt = nil
+        await refreshUsage()
+        guard !Task.isCancelled, !providers.isEmpty, captures == before else { return }
+        var dates: [Date] = []
+        for adapter in providerAdapters where !hiddenProviderIDs.contains(adapter.id) {
+            if let date = await adapter.nextReadingDate() { dates.append(date) }
+        }
+        if captures == before { nextReadingAt = dates.min() }
+    }
+
+    /// When the countdown ends, read again right away instead of waiting for
+    /// the next automatic refresh, while the panel showing it is open (the
+    /// automatic refresh keeps its pauses: locked screen, sleeping displays).
+    private func scheduleNextReading() {
+        nextReadingTask?.cancel()
+        nextReadingTask = nil
+        guard let date = nextReadingAt else { return }
+        let delay = max(0, date.timeIntervalSince(clock.now())) + 1
+        nextReadingTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self, self.nextReadingAt == date, self.isPulseOpen else { return }
+            await self.refreshUsage()
+        }
+    }
+
     /// Refreshes one provider without cancelling a refresh in progress, for
     /// cheap sources that change often (Claude's status line record).
     public func refreshUsage(for provider: ProviderID) async {
@@ -303,6 +340,7 @@ public final class AppModel: ObservableObject {
         connectionStates = newConnectionStates
         if newIssues != issues { issues = newIssues }
         if let newestCapture = successfulCapturedDates.max() {
+            if newestCapture > lastUpdatedAt { nextReadingAt = nil }
             lastUpdatedAt = newestCapture
         }
         let displayed = Self.displayedProvider(

@@ -423,3 +423,74 @@ final class ProviderIssueTests: XCTestCase {
         XCTAssertNil(model.issues[.codex])
     }
 }
+
+@MainActor
+final class NextReadingTests: XCTestCase {
+    func testARefreshBeforeClaudesNextReadingSaysWhenItComes() async throws {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = SteppingClaudeClock(start)
+        let query = ScriptedUsageQuery(output: usageOutput(five: 12, week: 5))
+        let claude = ClaudeUsageProvider(clock: clock, makeQuery: { query })
+        let model = try AppModel(providerAdapters: [claude], clock: clock, initialSnapshots: [])
+
+        await model.refreshUsageNow()
+        XCTAssertNil(model.nextReadingAt, "a new reading needs no note")
+        XCTAssertEqual(model.lastUpdatedAt, start)
+
+        clock.advance(120)
+        await model.refreshUsageNow()
+        let calls = await query.calls
+        XCTAssertEqual(calls, 1, "still asked at most every five minutes")
+        XCTAssertEqual(model.nextReadingAt, start.addingTimeInterval(300))
+        let preferences = AppPreferences(defaults: TestDefaults.make())
+        preferences.language = .spanish
+        XCTAssertEqual(CodexEdgeText.updatedLabel(model.lastUpdatedAt, nextReading: model.nextReadingAt,
+                                                  now: clock.now(), preferences: preferences),
+                       "Próxima lectura en 3 min")
+
+        clock.advance(200)
+        await model.refreshUsage()
+        XCTAssertNil(model.nextReadingAt, "the newer reading clears it")
+        XCTAssertEqual(model.lastUpdatedAt, start.addingTimeInterval(320))
+        XCTAssertEqual(CodexEdgeText.updatedLabel(model.lastUpdatedAt, nextReading: model.nextReadingAt,
+                                                  now: clock.now(), preferences: preferences),
+                       "Actualizado recién")
+    }
+
+    func testWhenTheCountdownEndsItReadsAgainWhileThePanelIsOpen() async throws {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = SteppingClaudeClock(start)
+        let query = ScriptedUsageQuery(output: usageOutput(five: 12, week: 5))
+        let claude = ClaudeUsageProvider(clock: clock, makeQuery: { query })
+        let model = try AppModel(providerAdapters: [claude], clock: clock, initialSnapshots: [])
+        await model.refreshUsage()
+
+        model.isPulseOpen = true
+        clock.advance(299.5)
+        await model.refreshUsageNow()
+        XCTAssertEqual(model.nextReadingAt, start.addingTimeInterval(300))
+        clock.advance(1)
+        for _ in 0..<60 where await query.calls < 2 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let calls = await query.calls
+        XCTAssertEqual(calls, 2, "read as soon as the wait is over")
+        XCTAssertNil(model.nextReadingAt)
+    }
+
+    func testAClosedPanelLeavesItToTheAutomaticRefresh() async throws {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let clock = SteppingClaudeClock(start)
+        let query = ScriptedUsageQuery(output: usageOutput(five: 12, week: 5))
+        let claude = ClaudeUsageProvider(clock: clock, makeQuery: { query })
+        let model = try AppModel(providerAdapters: [claude], clock: clock, initialSnapshots: [])
+        await model.refreshUsage()
+
+        clock.advance(299.5)
+        await model.refreshUsageNow()
+        clock.advance(1)
+        try await Task.sleep(for: .milliseconds(2_000))
+        let calls = await query.calls
+        XCTAssertEqual(calls, 1)
+    }
+}

@@ -96,7 +96,7 @@ itself (it waits if the panel is open).
 | --- | --- |
 | Click the pill | Opens the panel with every tool's usage and refreshes it |
 | Drag the pill up or down | On the left or right edge, moves it; it stays where you leave it, and the panel opens beside it |
-| Refresh button | Updates now |
+| Refresh button | Updates now; Claude can be read every five minutes, so before then it says when the next reading comes ("Next reading in 3 min") and reads it then |
 | Gear | Settings: position, auto-hide, available or used %, which tools to show, language, size, open at login, alerts |
 | Right-click the pill | Refresh or quit |
 | Escape or click outside | Closes the panel |
